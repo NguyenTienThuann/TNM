@@ -661,7 +661,30 @@ window.HQS = [
   // 26
   { name: 'KCNNHA', tinh: 'Lâm Đồng', ten: 'Cụm công nghiệp Nam Hà', lat: 11.022070, lng: 107.504112, kieu: 'ccn' },
   // 27
-  { name: 'KCNTB1', tinh: 'Lâm Đồng', ten: 'Cụm công nghiệp Tân Bình 1', lat: 10.723295, lng: 107.782437, kieu: 'ccn' }
+  { name: 'KCNTB1', tinh: 'Lâm Đồng', ten: 'Cụm công nghiệp Tân Bình 1', lat: 10.723295, lng: 107.782437, kieu: 'ccn' },
 
-
+  // ================= TRẠM PHÁT THANH, PHÁT SÓNG =================
+  // Đắk Lắk
+  { name: 'PSDL1', tinh: 'Đắk Lắk', ten: 'Đài Phát thanh – Truyền hình tỉnh Đắk Lắk (DRT)', lat: 12.680083, lng: 108.045584, kieu: 'ptsong' },
+  { name: 'PSDL2', tinh: 'Đắk Lắk', ten: 'Trung tâm Kỹ thuật Phát thanh và Truyền hình tỉnh Đắk Lắk', lat: 12.705970, lng: 108.074079, kieu: 'ptsong' },
+  { name: 'PSDL3', tinh: 'Đắk Lắk', ten: 'Trạm phát sóng Đèo Hà Lan', lat: 12.814806, lng: 108.244417, kieu: 'ptsong' },
+  { name: 'PSDL4', tinh: 'Đắk Lắk', ten: 'Báo và Phát thanh, Truyền hình Đắk Lắk – Cơ sở 2', lat: 13.084819, lng: 109.298940, kieu: 'ptsong' },
+  { name: 'PSDL5', tinh: 'Đắk Lắk', ten: 'VOV thường trú khu vực Tây Nguyên', lat: 12.645164, lng: 108.017590, kieu: 'ptsong' },
+  { name: 'PSDL6', tinh: 'Đắk Lắk', ten: 'Trạm VOR sân bay Buôn Ma Thuột', lat: 12.666631, lng: 108.123199, kieu: 'ptsong' },
+  // Lâm Đồng
+  { name: 'PSLD1', tinh: 'Lâm Đồng', ten: 'Đài Phát thanh và Truyền hình Lâm Đồng – CS2', lat: 11.935111, lng: 108.445920, kieu: 'ptsong' },
+  { name: 'PSLD2', tinh: 'Lâm Đồng', ten: 'Đài Phát thanh và Truyền hình Lâm Đồng (mới, đang xây dựng)', lat: 11.924450, lng: 108.442270, kieu: 'ptsong' },
+  { name: 'PSLD3', tinh: 'Lâm Đồng', ten: 'Báo và Phát thanh, Truyền hình Lâm Đồng – CS1 (trụ sở)', lat: 11.945823, lng: 108.458013, kieu: 'ptsong' },
+  { name: 'PSLD4', tinh: 'Lâm Đồng', ten: 'Báo và Phát thanh, Truyền hình Lâm Đồng (Bình Thuận)', lat: 10.933866, lng: 108.115244, kieu: 'ptsong' },
+  { name: 'PSLD5', tinh: 'Lâm Đồng', ten: 'Báo và Phát thanh, Truyền hình Lâm Đồng (Gia Nghĩa)', lat: 12.000174, lng: 107.701448, kieu: 'ptsong' },
+  { name: 'PSLD6', tinh: 'Lâm Đồng', ten: 'Trạm phát sóng VTC Cầu Đất – Đà Lạt', lat: 11.869042, lng: 108.553434, kieu: 'ptsong' },
+  { name: 'PSLD7', tinh: 'Lâm Đồng', ten: 'Trạm phát sóng khu vực Bảo Lộc', lat: 11.542575, lng: 107.811668, kieu: 'ptsong' },
+  { name: 'PSLD8', tinh: 'Lâm Đồng', ten: 'Trạm VOR/DME Cảng hàng không quốc tế Liên Khương', lat: 11.754088, lng: 108.355243, kieu: 'ptsong' },
+  // Khánh Hòa
+  { name: 'PSKH1', tinh: 'Khánh Hòa', ten: 'Đài Phát thanh và Truyền hình Khánh Hòa (KTV)', lat: 12.214691, lng: 109.178245, kieu: 'ptsong' },
+  { name: 'PSKH2', tinh: 'Khánh Hòa', ten: 'Trung tâm Truyền dẫn Phát sóng Khánh Hòa', lat: 12.256574, lng: 109.162482, kieu: 'ptsong' },
+  { name: 'PSKH3', tinh: 'Khánh Hòa', ten: 'Báo và Phát thanh, Truyền hình Khánh Hòa (Ninh Thuận)', lat: 11.580876, lng: 108.974113, kieu: 'ptsong' },
+  { name: 'PSKH4', tinh: 'Khánh Hòa', ten: 'Báo và Phát thanh, Truyền hình Khánh Hòa', lat: 12.249216, lng: 109.186282, kieu: 'ptsong' },
+  { name: 'PSKH5', tinh: 'Khánh Hòa', ten: 'Đài Phát sóng Đồng Đế (VOV)', lat: 12.285712, lng: 109.188691, kieu: 'ptsong' },
+  { name: 'PSKH6', tinh: 'Khánh Hòa', ten: 'Trạm Radar sân bay Cam Ranh', lat: 12.001557, lng: 109.228085, kieu: 'ptsong' }
 ];

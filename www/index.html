@@ -104,7 +104,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lnk{display:block;width:100%;margin:2px 0 4px}
 /* ===== Giao diện kiểu Google Maps ===== */
 :root{--top:max(12px,env(safe-area-inset-top,0px));--bot:max(12px,env(safe-area-inset-bottom,0px));--gsh:0 1px 2px rgba(60,64,67,.3),0 2px 8px 2px rgba(60,64,67,.15)}
-html,body{font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;background:#e8eaed;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none;font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;background:#e8eaed;-webkit-tap-highlight-color:transparent}
 #sb{position:fixed;left:12px;right:12px;top:var(--top);z-index:6;max-width:520px;height:48px;padding:0 14px 0 8px;display:flex;align-items:center;gap:12px;border:0;border-radius:24px;background:#fff;box-shadow:var(--gsh);color:#5f6368;font-size:16px;text-align:left}
 #sb img{width:34px;height:34px;object-fit:contain;flex:none}
 #sb span{flex:1}
@@ -122,7 +122,7 @@ body:has(#rp:not([hidden])) #sb{display:none}
 .rp{left:12px;right:12px;top:var(--top);max-width:520px;padding:12px;border-radius:16px;box-shadow:var(--gsh)}
 .rp input,.rp select{border:0;background:#f1f3f4;border-radius:10px;padding:12px;font-size:16px}
 .rp button{border:0;background:#f1f3f4;border-radius:10px;padding:11px 12px;font-weight:500;color:#3c4043}
-#rp-ok{padding:11px 20px}
+#rp-ok{flex:1;padding:11px 20px}
 .sheet{border-radius:20px 20px 0 0;box-shadow:0 -2px 12px rgba(60,64,67,.28);padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .sheet::before{content:"";display:block;width:36px;height:4px;margin:0 auto 10px;border-radius:2px;background:#dadce0}
 .alt{border:1px solid #dadce0;border-radius:12px}
@@ -135,6 +135,32 @@ body:has(#rp:not([hidden])) #sb{display:none}
 #loading b{font-size:22px;color:#202124}
 #loading span{font-size:14px;color:#5f6368}
 .pcard .maplibregl-popup-content{border-radius:16px}
+.rp.nearmode #rp-row-from,.rp.nearmode #rp-swap{display:none}
+.rp.nearmode #rp-near{background:#ffe0b2}
+#busy{position:fixed;inset:0;z-index:25;background:rgba(32,33,36,.35);display:flex;align-items:center;justify-content:center}
+#busy[hidden]{display:none}
+.bz{display:flex;align-items:center;gap:16px;background:#fff;border-radius:18px;padding:20px 28px;box-shadow:0 4px 24px rgba(0,0,0,.35);font-size:17px;font-weight:500;color:#202124;max-width:84%}
+.bz .spin{width:34px;height:34px;border-width:5px;border-top-color:#1a73e8;flex:none}
+.msg.ld{display:flex;align-items:center;gap:10px;font-weight:500;color:#1a73e8}
+.mini-spin{width:18px;height:18px;flex:none;border:3px solid #cfd8dc;border-top-color:#1a73e8;border-radius:50%;animation:sp .8s linear infinite}
+#sb.compact{right:auto;width:48px;padding:0;justify-content:center}
+#sb.compact span,#sb.compact img{display:none}
+#mode-btn{position:fixed;right:10px;top:calc(var(--top) + 60px + 64px + 52px);z-index:5;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:var(--gsh);display:flex;align-items:center;justify-content:center}
+#mode-btn svg{width:24px;height:24px;fill:#5f6368}
+#mode-btn .s-on{display:none}
+#mode-btn.on{background:#1a73e8}
+#mode-btn.on svg{fill:#fff}
+#mode-btn.on .s-on{display:block}
+#mode-btn.on .s-off{display:none}
+#keybox{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+#keybox[hidden]{display:none}
+.kb{background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%;box-shadow:var(--gsh)}
+.kb b{font-size:18px;color:#202124}
+.kb p{margin:8px 0 12px;font-size:14px;line-height:1.45;color:#5f6368}
+.kb input{box-sizing:border-box;width:100%;border:0;background:#f1f3f4;border-radius:10px;padding:12px;font:inherit;font-size:16px}
+.kb-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.kb button{border:0;border-radius:10px;padding:11px 16px;background:#f1f3f4;font-weight:500;color:#3c4043}
+.kb button.pri{background:#1a73e8;color:#fff}
 </style>
 </head>
 <body>
@@ -142,15 +168,18 @@ body:has(#rp:not([hidden])) #sb{display:none}
 <div id="loading"><img src="logo.png" alt=""><b>Bản đồ E07</b><div class="spin"></div><span id="load-sub">Đang tải bản đồ…</span></div>
 <button id="sb" aria-label="Tìm đường đi"><img src="logo.png" alt=""><span>Tìm đường đi</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></button>
 <div class="rp" id="rp" hidden>
-  <div class="rp-row"><input id="rp-from" placeholder="Điểm đi: chạm bản đồ hoặc gõ tên đường" autocomplete="off" enterkeyhint="search"><button id="rp-me" aria-label="Dùng vị trí của tôi">Vị trí tôi</button></div>
-  <div class="rp-row"><input id="rp-to" placeholder="Điểm đến: gõ tên đường, địa điểm" autocomplete="off" enterkeyhint="search"><button id="rp-swap" aria-label="Đổi chiều đi và đến">⇅</button></div>
-  <div class="rp-row"><select id="rp-prof" aria-label="Phương tiện"><option value="driving-car">Ô tô</option><option value="moto">Xe máy</option></select><button id="rp-ok">OK</button><button id="rp-close" aria-label="Đóng">✕</button></div>
-  <div class="rp-row"><button id="rp-near">★ Đơn vị gần nhất (D1, D2, D3)</button></div>
+  <div class="rp-row" id="rp-row-from"><input id="rp-from" placeholder="Điểm xuất phát" autocomplete="off" enterkeyhint="search"><button id="rp-me" aria-label="Dùng vị trí của tôi">Vị trí tôi</button></div>
+  <div class="rp-row"><input id="rp-to" placeholder="Điểm đến" autocomplete="off" enterkeyhint="search"><button id="rp-swap" aria-label="Đổi chiều đi và đến">⇅</button></div>
+  <div class="rp-row"><input type="hidden" id="rp-prof" value="driving-car"><button id="rp-ok">OK</button><button id="rp-close" aria-label="Đóng">✕</button></div>
+  <div class="rp-row"><button id="rp-near">★ Tìm đơn vị gần nhất</button></div>
   <div id="rp-sug"></div>
 </div>
 <button id="lyr-btn" aria-label="Menu: lớp bản đồ và chức năng" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg></button>
+<button id="mode-btn" aria-label="Chuyển chế độ ngoại tuyến / trực tuyến" aria-pressed="false"><svg class="s-off" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"/></svg><svg class="s-on" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg></button>
+<div id="keybox" hidden><div class="kb"><b>Chế độ trực tuyến (Goong)</b><p>Dán khóa REST API của Goong để gợi ý địa chỉ, số nhà và tìm đường bằng Goong. Khóa chỉ lưu trên điện thoại này.</p><input id="kb-in" placeholder="Khóa REST API Goong" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="kb-row"><button id="kb-no">Hủy</button><button id="kb-ok" class="pri">Lưu và bật</button></div></div></div>
 <div id="lyr" hidden></div>
 <div class="sheet" id="sheet" hidden></div>
+<div id="busy" role="status" aria-live="polite" hidden><div class="bz"><div class="spin"></div><span id="busy-t"></span></div></div>
 <div id="toast" role="status"></div>
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
@@ -193,10 +222,12 @@ const CONFIG = Object.assign({
     { id: 'ub-kh', name: 'Ủy ban Khánh Hòa', kieu: 'rieng', tinh: 'Khánh Hòa', color: '#dc2626' },
     { id: 'ub-ld', name: 'Ủy ban Lâm Đồng',  kieu: 'rieng', tinh: 'Lâm Đồng',  color: '#dc2626' },
     // Chấm xanh khu công nghiệp: thêm điểm vào tru-so.js với kieu: 'kcn' là tự hiện (xem mẫu cuối tệp tru-so.js)
-    { id: 'kcn', name: 'Khu công nghiệp', kieu: 'kcn', color: '#16a34a', dark: '#14532d' }
+    { id: 'kcn', name: 'Khu công nghiệp', kieu: 'kcn', color: '#16a34a', dark: '#14532d' },
+    { id: 'ptsong', name: 'Trạm Phát Thanh, Phát Sóng', kieu: 'ptsong', color: '#7c3aed', dark: '#4c1d95' }
   ],
 }, window.USER_CONFIG || {});
 const QUIET = CONFIG.QUIET !== undefined ? !!CONFIG.QUIET : CONFIG.OFFLINE_MODE === 'only';   // true: ẩn các chú thích kỹ thuật (ngoại tuyến, OpenStreetMap...)
+try { if (!CONFIG.GOONG_API_KEY) CONFIG.GOONG_API_KEY = localStorage.getItem('goong-key') || ''; } catch (e) { /* bỏ qua */ }   // khóa Goong người dùng nhập trên máy (không nằm trong APK)
 const HQS = window.HQS || [];
 const EDIT = new URLSearchParams(location.search).has('edit');
 const T0 = performance.now(), perf = m => console.log('[perf] ' + m + ' — ' + Math.round(performance.now() - T0) + ' ms');
@@ -214,6 +245,9 @@ const $ = id => document.getElementById(id);
 let toastT;
 function say(t, ms = 4500) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
 const EMPTY = { type: 'FeatureCollection', features: [] };
+let busyN = 0, busyT;   // lớp phủ "đang tải": hiện biểu tượng xoay + chữ, chặn chạm để người dùng không thao tác thêm
+function busyOn(t) { busyN++; $('busy-t').textContent = t; $('busy').hidden = false; clearTimeout(busyT); busyT = setTimeout(() => { busyN = 0; $('busy').hidden = true; }, 30000); }
+function busyOff() { busyN = Math.max(0, busyN - 1); if (!busyN) { $('busy').hidden = true; clearTimeout(busyT); } }
 
 /*PURE-START*/
 function inRing(p, ring) {
@@ -357,6 +391,10 @@ map.on('error', e => { if (e && e.error && /offline\/glyphs/.test(String(e.error
   if (e && (e.tile || e.sourceId)) return;   // lỗi tải ô/nguồn dữ liệu: chỉ ghi log (xem bằng chrome://inspect), không báo lên màn hình
   say('Lỗi bản đồ: ' + msg); });
 
+let locBusy = false;
+const locOff = () => { if (locBusy) { locBusy = false; busyOff(); } };
+geo.on('trackuserlocationstart', () => { if (!locBusy) { locBusy = true; busyOn('Đang lấy vị trí…'); } });
+['geolocate', 'error', 'trackuserlocationend', 'outofmaxbounds'].forEach(ev => geo.on(ev, locOff));
 let wardPop = null;
 let mode = 'idle', myPos = null, lastWard = '', HOME = null;
 geo.on('geolocate', e => {
@@ -433,13 +471,20 @@ function buildTinh(res) {
 }
 
 /* ===== Khung nhìn: phóng ra hết cỡ thì phần đất liền 3 tỉnh nằm chính giữa màn hình ===== */
+const HOME_PAD = () => ({ top: 84, bottom: 24, left: 14, right: 14 });   // chừa chỗ cho thanh tìm kiếm phía trên
 function fitHome() {
   if (!HOME) return;
-  const pad = 0.12, cam = map.cameraForBounds(HOME, { padding: 16 });
-  map.setMaxBounds([[HOME[0][0] - pad, HOME[0][1] - pad], [HOME[1][0] + pad, HOME[1][1] + pad]]);
+  const cam = map.cameraForBounds(HOME, { padding: HOME_PAD() });
+  // maxBounds rộng: nếu hẹp thì MapLibre tự phóng to cho đầy khung hình và làm mất một phần 3 tỉnh trên màn hình hẹp/dài
+  map.setMaxBounds([[HOME[0][0] - 3, HOME[0][1] - 3], [HOME[1][0] + 3, HOME[1][1] + 3]]);
   if (cam) { map.setMinZoom(cam.zoom - 0.02); map.jumpTo({ center: cam.center, zoom: cam.zoom }); }
 }
-map.on('resize', () => { if (!HOME) return; const cam = map.cameraForBounds(HOME, { padding: 16 }); if (cam) map.setMinZoom(cam.zoom - 0.02); });
+map.on('moveend', () => {   // không cho kéo tâm bản đồ ra xa khỏi 3 tỉnh
+  if (!HOME) return; const c = map.getCenter(), m = 0.15;
+  const lng = Math.min(Math.max(c.lng, HOME[0][0] - m), HOME[1][0] + m), lat = Math.min(Math.max(c.lat, HOME[0][1] - m), HOME[1][1] + m);
+  if (lng !== c.lng || lat !== c.lat) map.easeTo({ center: [lng, lat], duration: 250 });
+});
+map.on('resize', () => { if (!HOME) return; const cam = map.cameraForBounds(HOME, { padding: HOME_PAD() }); if (cam) map.setMinZoom(cam.zoom - 0.02); });
 
 /* ===== Màn hình chờ: chỉ gỡ khi bản đồ 3 tỉnh đã dựng xong ===== */
 let loadDone = false;
@@ -509,8 +554,8 @@ function popButtons(box, pop, c, label, withNear) {   // 2 nút dùng chung cho 
   b.onclick = () => { pop.remove(); toRoute(c, label); };
   box.appendChild(b);
   if (withNear) {
-    const n = document.createElement('button'); n.textContent = '★ Đơn vị gần nhất đến đây';
-    n.onclick = () => { pop.remove(); toRoute(c, label); nearest(); };
+    const n = document.createElement('button'); n.textContent = '★ Tìm đơn vị gần nhất đến đây';
+    n.onclick = () => { pop.remove(); toRoute(c, label); if (!RP.nearMode) setNearMode(true); };
     box.appendChild(n);
   }
 }
@@ -624,20 +669,13 @@ function buildLayerPanel() {
     lb.appendChild(rd); lb.appendChild(sp); p.appendChild(lb);
   });
   }
-  const h2 = document.createElement('div'); h2.className = 'lyr-h'; h2.textContent = 'Chức năng'; h2.style.marginTop = '8px'; p.appendChild(h2);
-  [['Chỉ đường', 'Chọn điểm đi và điểm đến (chạm bản đồ hoặc gõ tên) rồi bấm OK.', false]].forEach(([ten, mota, near]) => {
-    const b = document.createElement('button'); b.className = 'lyr-fn'; b.textContent = ten;
-    const m = document.createElement('small'); m.textContent = mota; b.appendChild(m);
-    b.onclick = () => startRoute(near);
-    p.appendChild(b);
-  });
 }
 function startRoute(near) {   // mở bảng chỉ đường từ menu
   $('lyr').hidden = true; $('lyr-btn').setAttribute('aria-expanded', 'false');
   if (RP.hidden) setHidden(false);
   if (mode !== 'route') { openRoute(); RP.from = null; place('from'); }
   RP.active = near ? 'to' : 'from';
-  sugText(near ? 'Chọn điểm đến: chạm bản đồ hoặc gõ tên, rồi bấm “★ Đơn vị gần nhất”.' : 'Chọn điểm đi và điểm đến: chạm bản đồ hoặc gõ tên, rồi bấm OK.');
+  sugClear();
 }
 $('sb').onclick = () => startRoute(false);   // bấm thanh tìm kiếm phía trên = mở chỉ đường
 $('lyr-btn').onclick = () => { const h = !$('lyr').hidden; $('lyr').hidden = h; $('lyr-btn').setAttribute('aria-expanded', String(!h)); };
@@ -676,18 +714,19 @@ function toRoute(c, label) {   // mở bảng chỉ đường với điểm đ�
   if (RP.hidden) setHidden(false);
   if (mode !== 'route') { openRoute(); RP.from = null; place('from'); }
   setPoint('to', c, label);
-  if (!RP.from) { RP.active = 'from'; sugText('Chọn điểm đi: chạm bản đồ, gõ tên, hoặc bấm “Vị trí tôi”. Sau đó bấm OK.'); }
+  if (!RP.from) RP.active = 'from';
 }
 map.on('click', e => {
   tip.remove(); tipKey = '';   // chạm/click thì tắt tooltip hover
   const p = [e.lngLat.lng, e.lngLat.lat];
   if (!$('lyr').hidden) { $('lyr').hidden = true; $('lyr-btn').setAttribute('aria-expanded', 'false'); }   // chạm bản đồ = đóng bảng lớp
   if (mode === 'route') {
-    const hit = map.queryRenderedFeatures([[e.point.x - 9, e.point.y - 9], [e.point.x + 9, e.point.y + 9]], { layers: ['routes-line'] })[0];
-    if (RP.routes.length) {   // đã có đường: chạm bất kỳ đâu để ẩn menu, chạm đường xanh để hiện lại
-      if (RP.hidden) { if (hit && hit.properties.sel === 1) setHidden(false); return; }
-      if (hit && hit.properties.sel !== 1) { RP.sel = hit.properties.i; showRoutes(false); return; }   // chạm đường xám = chọn tuyến đó
-      setHidden(true); return;
+    const hits = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ['routes-line'] });
+    const gray = hits.find(h => h.properties.sel !== 1), blue = hits.find(h => h.properties.sel === 1);
+    if (RP.routes.length) {   // đã có đường
+      if (gray) { RP.sel = gray.properties.i; showRoutes(false); return; }   // chạm tuyến xám (dù menu đang hiện hay ẩn) = chọn tuyến đó, các tuyến kia thành xám
+      if (RP.hidden) { if (blue) setHidden(false); return; }                  // menu đang ẩn: chạm tuyến xanh để mở lại
+      setHidden(true); return;                                                // menu đang hiện: chạm chỗ khác để ẩn cho rộng
     }
     const ub = ubHit(e);   // chạm đúng chấm UBND = chọn luôn điểm đó
     if (ub) { setPoint(RP.active, ub.geometry.coordinates.slice(), ub.properties.ten); return; }
@@ -710,15 +749,16 @@ map.on('click', e => {
 /* ===== Chỉ đường kiểu Google Maps: bấm OK mới tìm, nhiều lựa chọn, km và thời gian, hướng dẫn từng bước ===== */
 const RP = { from: null, to: null, active: 'from', mk: {}, timer: null, routes: [], sel: 0, steps: false, hidden: false, seq: 0, rseq: 0, sess: null, near: null };
 const sugClear = () => { $('rp-sug').textContent = ''; };
+function sugLoading(t) { sugClear(); const d = document.createElement('div'); d.className = 'msg ld'; const sp = document.createElement('span'); sp.className = 'mini-spin'; d.appendChild(sp); d.appendChild(document.createTextNode(t)); $('rp-sug').appendChild(d); }
 function sugText(t) { sugClear(); const d = document.createElement('div'); d.className = 'msg'; d.textContent = t; $('rp-sug').appendChild(d); }
 function sheetShow(on) { $('sheet').hidden = !on; document.documentElement.style.setProperty('--sh', on ? $('sheet').offsetHeight + 'px' : '0px'); }
-function setHidden(h) {   // ẩn/hiện menu chỉ đường; khi ẩn chỉ còn đường màu xanh đang được chỉ dẫn
+let hideHintN = 0;
+function setHidden(h) {   // ẩn/hiện menu chỉ đường; khi ẩn VẪN hiện đủ các tuyến (xanh = đang chọn, xám = tuyến khác)
   RP.hidden = h;
   $('rp').hidden = h;
   sheetShow(!h && RP.routes.length > 0);
-  const f = h ? ['==', ['get', 'sel'], 1] : null;
-  ['routes-casing', 'routes-line'].forEach(id => map.setFilter(id, f));
-  if (h) say('Chạm vào đường màu xanh để mở lại menu.', 3500);
+  $('sb').classList.toggle('compact', h && RP.routes.length > 0);   // thanh tìm kiếm thu thành nút nhỏ để bản đồ rộng nhất
+  if (h && hideHintN++ < 2) say('Chạm tuyến xám để đổi tuyến. Chạm tuyến xanh hoặc nút ◇ để mở lại menu.', 4000);
 }
 function place(k) {
   const v = RP[k];
@@ -728,28 +768,41 @@ function place(k) {
   RP.mk[k].setLngLat(v.c).addTo(map);
 }
 function clearResults() { RP.routes = []; RP.near = null; map.getSource('routes') && map.getSource('routes').setData(EMPTY); sheetShow(false); }
-function hint() { sugText(RP.from && RP.to ? 'Bấm OK để tìm đường.' : 'Chọn tiếp điểm ' + (RP.from ? 'đến' : 'đi') + ' (chạm bản đồ hoặc gõ tên).'); }
+function hint() { sugClear(); }
+function setNearMode(on, silent) {   // chế độ "Tìm đơn vị gần nhất": ẩn ô điểm xuất phát, chọn xong điểm đến là tự so sánh
+  RP.nearMode = on; $('rp').classList.toggle('nearmode', on);
+  if (on) {
+    RP.from = null; place('from'); RP.near = null; RP.active = 'to';
+    if (!silent) { if (RP.to) nearest(); else { clearResults(); sugClear(); $('rp-to').focus(); } }
+  } else if (!silent) clearResults();
+}
 function setPoint(k, c, label) {
   RP[k] = { c, label }; place(k); clearResults();
+  if (RP.nearMode) { RP.active = 'to'; if (k === 'to') nearest(); return; }
   if (k === 'from' && !RP.to) RP.active = 'to'; else if (k === 'to' && !RP.from) RP.active = 'from';
   hint();
 }
 function openRoute() { mode = 'route'; if (RP.hidden) setHidden(false); $('rp').hidden = false; }
 function closeRoute() {
-  RP.hidden = false; ['routes-casing', 'routes-line'].forEach(id => map.setFilter(id, null));
+  setNearMode(false, true);
+  RP.hidden = false; $('sb').classList.remove('compact');
   $('rp').hidden = true; mode = 'idle'; RP.from = RP.to = null; RP.active = 'from'; place('from'); place('to'); clearResults(); sugClear();
 }
 $('rp-close').onclick = closeRoute;
-$('rp-ok').onclick = () => { if (!RP.from || !RP.to) { hint(); return; } getRoute(); };
+$('rp-ok').onclick = () => {
+  if (RP.nearMode) { if (!RP.to) { sugText('Chưa chọn điểm đến.'); return; } nearest(); return; }
+  if (!RP.from || !RP.to) { sugText(RP.from ? 'Chưa chọn điểm đến.' : 'Chưa chọn điểm xuất phát.'); return; }
+  getRoute();
+};
 $('rp-swap').onclick = () => { const a = RP.from; RP.from = RP.to; RP.to = a; place('from'); place('to'); clearResults(); hint(); };
 $('rp-prof').onchange = () => { if (RP.routes.length) { if (RP.near) nearest(); else getRoute(); } };
-$('rp-near').onclick = () => nearest();
+$('rp-near').onclick = () => setNearMode(!RP.nearMode);
 $('rp-me').onclick = () => {
   const use = c => setPoint('from', c, 'Vị trí của tôi');
   if (myPos) { use(myPos); return; }
   if (!navigator.geolocation) { sugText('Thiết bị không hỗ trợ định vị.'); return; }
-  sugText('Đang lấy vị trí…');
-  navigator.geolocation.getCurrentPosition(p => use([p.coords.longitude, p.coords.latitude]), () => sugText('Không lấy được vị trí. Hãy cho phép quyền vị trí.'), { enableHighAccuracy: true, timeout: 15000 });
+  busyOn('Đang lấy vị trí…');
+  navigator.geolocation.getCurrentPosition(p => { busyOff(); use([p.coords.longitude, p.coords.latitude]); }, () => { busyOff(); sugText('Không lấy được vị trí. Hãy cho phép quyền vị trí.'); }, { enableHighAccuracy: true, timeout: 15000 });
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -832,7 +885,7 @@ function showList(k, list, withSearch) {
   sugClear();
   const q = $('rp-' + k).value.trim();
   if (withSearch && q.length >= 2) {
-    const d = document.createElement('div'); d.className = 'it srch'; d.textContent = '🔍 Tìm “' + q + '” trên bản đồ'; d.onclick = () => suggest(k, q);
+    const d = document.createElement('div'); d.className = 'it srch'; d.textContent = '🔍 Tìm “' + q + '” trên bản đồ'; d.onclick = () => suggest(k, q, true);
     $('rp-sug').appendChild(d);
   }
   list.forEach(x => {
@@ -843,8 +896,8 @@ function showList(k, list, withSearch) {
       RP.seq++; ['from', 'to'].forEach(n => clearTimeout($('rp-' + n)._t));   // bỏ các lần tìm đang chờ
       let c = x.c;
       if (!c && x.pid) {   // gợi ý của Goong chưa có toạ độ → hỏi Place Detail
-        say('Đang lấy vị trí…', 2500);
-        try { c = await placeDetail(x.pid); } catch (e) { say('Không lấy được vị trí: ' + e.message); return; }
+        busyOn('Đang lấy địa điểm…');
+        try { c = await placeDetail(x.pid); } catch (e) { say('Không lấy được vị trí: ' + e.message); return; } finally { busyOff(); }
       }
       if (!findWard(c) && Object.keys(wardData).length) { say('Địa điểm này nằm ngoài 3 tỉnh Lâm Đồng, Khánh Hòa, Đắk Lắk.'); return; }
       setPoint(k, c, x.title + (x.sub ? ' · ' + x.sub : ''));
@@ -853,14 +906,16 @@ function showList(k, list, withSearch) {
     $('rp-sug').appendChild(d);
   });
 }
-async function suggest(k, q) {
+async function suggest(k, q, explicit) {
   if (q.length < 2) return;
   const my = ++RP.seq;
-  sugText('Đang tìm “' + q + '”… (có thể mất vài giây)');
-  const loc = localHits(q), { list, raw } = await geocode(q);
+  sugLoading('Đang tìm “' + q + '”…');
+  if (explicit) busyOn('Đang tìm địa chỉ…');
+  let loc, list, raw;
+  try { loc = localHits(q); ({ list, raw } = await geocode(q)); } finally { if (explicit) busyOff(); }
   if (my !== RP.seq) return;   // đã có lần tìm mới hơn
   const all = loc.concat(list);
-  if (!all.length) { sugText(raw ? 'Có ' + raw + ' kết quả nhưng đều nằm ngoài 3 tỉnh.' : 'Không tìm thấy “' + q + '” trong khu vực. Thử viết khác (thêm “Đường”, bỏ dấu…) hoặc chạm lên bản đồ.'); return; }
+  if (!all.length) { sugText(raw ? 'Kết quả nằm ngoài 3 tỉnh.' : 'Không tìm thấy “' + q + '”.'); return; }
   showList(k, all, false);
 }
 ['from', 'to'].forEach(k => {
@@ -873,7 +928,7 @@ async function suggest(k, q) {
     clearTimeout(el._t);               // debounce: chờ người dùng ngừng gõ 0,7 giây mới gọi Goong
     if (CONFIG.AUTOCOMPLETE_ON_TYPE && goongKey() && q.length >= 3) el._t = setTimeout(() => suggest(k, el.value.trim()), 700);
   };
-  el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); suggest(k, el.value.trim()); } };
+  el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); suggest(k, el.value.trim(), true); } };
 });
 
 /* --- Tìm đường: TOÀN BỘ do Goong tính (thời gian, quãng đường, hình dạng, hướng dẫn). Không còn thuật toán tự viết --- */
@@ -1021,11 +1076,12 @@ async function routesFor(o, d, wantAlt, learn) {
 
 async function getRoute() {
   const o = RP.from.c, d = RP.to.c;
-  sugText('Đang tìm đường…');
+  sugLoading('Đang tìm đường…'); busyOn('Đang tìm đường…');
   const my = ++RP.rseq;   // token chống kết quả cũ
   let rs;
   try { rs = await routesFor(o, d, true, true); }
   catch (e) { if (my === RP.rseq) sugText('Không tìm được đường: ' + e.message); return; }
+  finally { busyOff(); }
   if (my !== RP.rseq) return;   // trong lúc chờ người dùng đã đổi hành trình
   RP.near = null; RP.routes = mergeRoutes(rs.lists, CONFIG.MAX_ROUTES); RP.sel = 0; RP.steps = false; RP.moreDone = false;
   sugClear(); showRoutes(true);
@@ -1036,12 +1092,13 @@ async function getRoute() {
 // Đơn vị gần nhất: tính đường nhanh nhất từ từng đơn vị (D1, D2, D3) đến điểm đến, rồi xếp hạng theo thời gian
 async function nearest() {
   if (!hasKey() && !OFF.ready) { sugText('Chưa có key Goong (config.js) và chưa có dữ liệu đường ngoại tuyến.'); return; }
-  if (!RP.to) { sugText('Chọn điểm đến trước (chạm bản đồ hoặc gõ tên), rồi bấm lại nút này.'); return; }
+  if (!RP.to) { sugText('Chưa chọn điểm đến.'); return; }
   const units = HQS.filter(h => CONFIG.NEAREST_UNITS.includes(h.name));
   if (!units.length) { sugText('Chưa cấu hình đơn vị nào để so sánh (NEAREST_UNITS).'); return; }
-  sugText('Đang so sánh ' + units.map(u => u.name).join(', ') + '…');
+  sugLoading('Đang tìm đơn vị gần nhất…'); busyOn('Đang tìm đơn vị gần nhất…');
   const my = ++RP.rseq, to = RP.to.c;
   const res = await Promise.allSettled(units.map(u => routesFor([u.lng, u.lat], to, false, false)));
+  busyOff();
   if (my !== RP.rseq) return;   // người dùng đã đổi hành trình trong lúc chờ
   const near = [], bad = []; let off = false;
   res.forEach((r, i) => {
@@ -1093,6 +1150,32 @@ function showRoutes(fit) {
   sheetShow(!RP.hidden);
   if (fit) map.fitBounds(bboxOf(R.flatMap(r => r.coords)), { padding: { top: 220, bottom: Math.round(sh.offsetHeight + 30), left: 40, right: 70 }, maxZoom: 16 });
 }
+
+/* ===== Nút chế độ: Ngoại tuyến (dữ liệu trên máy) <-> Trực tuyến (Goong: gợi ý địa chỉ, số nhà, đường đi) ===== */
+let ONLINE = false;
+function applyMode(on, silent) {
+  ONLINE = on; CONFIG.OFFLINE_MODE = on ? 'fallback' : 'only';   // 'fallback': Goong khi có mạng, mất mạng hoặc Goong lỗi thì tự dùng ngoại tuyến
+  $('mode-btn').classList.toggle('on', on); $('mode-btn').setAttribute('aria-pressed', String(on));
+  $('mode-btn').title = on ? 'Đang trực tuyến (Goong). Bấm để về ngoại tuyến' : 'Đang ngoại tuyến. Bấm để dùng Goong';
+  try { localStorage.setItem('che-do', on ? 'online' : 'offline'); } catch (e) { /* bỏ qua */ }
+  if (!silent) say(on ? 'Chế độ trực tuyến: gợi ý địa chỉ và tìm đường bằng Goong' : 'Chế độ ngoại tuyến: dùng dữ liệu trên máy', 3500);
+}
+const askKey = () => { $('kb-in').value = ''; $('keybox').hidden = false; setTimeout(() => $('kb-in').focus(), 50); };
+$('kb-no').onclick = () => { $('keybox').hidden = true; };
+$('kb-ok').onclick = () => {
+  const v = $('kb-in').value.trim();
+  if (!v) { say('Chưa nhập khóa.', 2500); return; }
+  CONFIG.GOONG_API_KEY = v; try { localStorage.setItem('goong-key', v); } catch (e) { /* bỏ qua */ }
+  $('keybox').hidden = true; applyMode(true);
+};
+$('mode-btn').onclick = () => {
+  if (ONLINE) { applyMode(false); return; }
+  if (!hasKey()) { askKey(); return; }
+  if (navigator.onLine === false) { say('Không có mạng, vẫn dùng chế độ ngoại tuyến.', 3500); return; }
+  applyMode(true);
+};
+$('mode-btn').oncontextmenu = ev => { ev.preventDefault(); askKey(); };   // nhấn giữ nút = đổi khóa Goong
+try { applyMode(localStorage.getItem('che-do') === 'online' && hasKey() && navigator.onLine !== false ? true : CONFIG.OFFLINE_MODE !== 'only', true); } catch (e) { applyMode(CONFIG.OFFLINE_MODE !== 'only', true); }
 
 setTimeout(offInit, 1500);   // nạp dữ liệu đường ngoại tuyến sau khi bản đồ đã hiện
 </script>

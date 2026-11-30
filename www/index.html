@@ -67,7 +67,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pop{font-size:14px;line-height:1.45;max-width:240px}
 .pop button,.pc-b button{display:block;width:100%;margin-top:6px;padding:10px;font-size:14px}
 .pri{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
-#rp-near{flex:1;background:#fff3e0;border-color:#ef6c00;color:#7a3500;font-weight:700}
+#rp-near{flex:1;background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
 .alt .rk{display:inline-block;min-width:22px;margin-right:6px;text-align:center;border-radius:50%;background:#1f2a2e;color:#fff;font-size:13px}
 .rp{position:fixed;left:8px;right:62px;top:calc(8px + env(safe-area-inset-top,0px));max-width:460px;background:#fff;border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.28);padding:8px;z-index:6}
 .rp[hidden],.sheet[hidden]{display:none}
@@ -122,7 +122,13 @@ body:has(#rp:not([hidden])) #sb{display:none}
 .rp{left:12px;right:12px;top:var(--top);max-width:520px;padding:12px;border-radius:16px;box-shadow:var(--gsh)}
 .rp input,.rp select{border:0;background:#f1f3f4;border-radius:10px;padding:12px;font-size:16px}
 .rp button{border:0;background:#f1f3f4;border-radius:10px;padding:11px 12px;font-weight:500;color:#3c4043}
-#rp-ok{flex:1;padding:11px 20px}
+#rp-ok{flex:7 1 0%;min-width:0;padding:11px 12px}
+#rp-close{flex:3 1 0%;min-width:0;background:#d93025;color:#fff;font-weight:700}
+/* ô nhập + nút ✕ xóa toàn bộ ở cuối ô (chỉ hiện khi ô có chữ) */
+.rp-fld{position:relative;flex:1;display:flex;min-width:0}
+.rp-fld input{width:100%;padding-right:42px}
+.rp .rp-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border-radius:50%;background:transparent;color:#5f6368;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.rp-fld input:placeholder-shown + .rp-x{display:none}
 .sheet{border-radius:20px 20px 0 0;box-shadow:0 -2px 12px rgba(60,64,67,.28);padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .sheet::before{content:"";display:block;width:36px;height:4px;margin:0 auto 10px;border-radius:2px;background:#dadce0}
 .alt{border:1px solid #dadce0;border-radius:12px}
@@ -135,8 +141,11 @@ body:has(#rp:not([hidden])) #sb{display:none}
 #loading b{font-size:22px;color:#202124}
 #loading span{font-size:14px;color:#5f6368}
 .pcard .maplibregl-popup-content{border-radius:16px}
-.rp.nearmode #rp-row-from,.rp.nearmode #rp-swap{display:none}
-.rp.nearmode #rp-near{background:#ffe0b2}
+/* 3 trạng thái của menu: mặc định (chỉ ô điểm đến) / .routemode (thêm ô xuất phát) / .nearmode (tìm đơn vị gần nhất) */
+.rp:not(.routemode) #rp-row-from,.rp:not(.routemode) #rp-swap{display:none}
+.rp.routemode #rp-row-near,.rp.nearmode #rp-row-near{display:none}
+.rp.nearmode #rp-ok{flex-grow:8}
+.rp.nearmode #rp-close{flex-grow:2}
 #busy{position:fixed;inset:0;z-index:25;background:rgba(32,33,36,.35);display:flex;align-items:center;justify-content:center}
 #busy[hidden]{display:none}
 .bz{display:flex;align-items:center;gap:16px;background:#fff;border-radius:18px;padding:20px 28px;box-shadow:0 4px 24px rgba(0,0,0,.35);font-size:17px;font-weight:500;color:#202124;max-width:84%}
@@ -166,12 +175,12 @@ body:has(#rp:not([hidden])) #sb{display:none}
 <body>
 <div id="map"></div>
 <div id="loading"><img src="logo.png" alt=""><b>Bản đồ E07</b><div class="spin"></div><span id="load-sub">Đang tải bản đồ…</span></div>
-<button id="sb" aria-label="Tìm đường đi"><img src="logo.png" alt=""><span>Tìm đường đi</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></button>
+<button id="sb" aria-label="Nhập điểm đến"><img src="logo.png" alt=""><span>Nhập điểm đến</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></button>
 <div class="rp" id="rp" hidden>
-  <div class="rp-row" id="rp-row-from"><input id="rp-from" placeholder="Điểm xuất phát" autocomplete="off" enterkeyhint="search"><button id="rp-me" aria-label="Dùng vị trí của tôi">Vị trí tôi</button></div>
-  <div class="rp-row"><input id="rp-to" placeholder="Điểm đến" autocomplete="off" enterkeyhint="search"><button id="rp-swap" aria-label="Đổi chiều đi và đến">⇅</button></div>
-  <div class="rp-row"><input type="hidden" id="rp-prof" value="driving-car"><button id="rp-ok">OK</button><button id="rp-close" aria-label="Đóng">✕</button></div>
-  <div class="rp-row"><button id="rp-near">★ Tìm đơn vị gần nhất</button></div>
+  <div class="rp-row" id="rp-row-from"><div class="rp-fld"><input id="rp-from" placeholder="Điểm xuất phát" autocomplete="off" enterkeyhint="search"><button type="button" class="rp-x" id="rp-x-from" aria-label="Xóa điểm xuất phát">✕</button></div><button id="rp-me" aria-label="Dùng vị trí của tôi">Vị trí tôi</button></div>
+  <div class="rp-row"><div class="rp-fld"><input id="rp-to" placeholder="Điểm đến" autocomplete="off" enterkeyhint="search"><button type="button" class="rp-x" id="rp-x-to" aria-label="Xóa điểm đến">✕</button></div><button id="rp-swap" aria-label="Đổi chiều đi và đến">⇅</button></div>
+  <div class="rp-row" id="rp-row-near"><button id="rp-near">★ Tìm đơn vị gần nhất</button></div>
+  <div class="rp-row"><input type="hidden" id="rp-prof" value="driving-car"><button id="rp-ok">Chỉ đường</button><button id="rp-close" aria-label="Đóng">Đóng</button></div>
   <div id="rp-sug"></div>
 </div>
 <button id="lyr-btn" aria-label="Menu: lớp bản đồ và chức năng" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg></button>
@@ -555,7 +564,7 @@ function popButtons(box, pop, c, label, withNear) {   // 2 nút dùng chung cho 
   box.appendChild(b);
   if (withNear) {
     const n = document.createElement('button'); n.textContent = '★ Tìm đơn vị gần nhất đến đây';
-    n.onclick = () => { pop.remove(); toRoute(c, label); if (!RP.nearMode) setNearMode(true); };
+    n.onclick = () => { pop.remove(); toRoute(c, label, true); if (!RP.nearMode) setNearMode(true); };
     box.appendChild(n);
   }
 }
@@ -673,8 +682,11 @@ function buildLayerPanel() {
 function startRoute(near) {   // mở bảng chỉ đường từ menu
   $('lyr').hidden = true; $('lyr-btn').setAttribute('aria-expanded', 'false');
   if (RP.hidden) setHidden(false);
-  if (mode !== 'route') { openRoute(); RP.from = null; place('from'); }
-  RP.active = near ? 'to' : 'from';
+  if (mode !== 'route') {   // mở mới: chỉ hiện ô điểm đến, con trỏ nằm sẵn trong ô để gõ
+    openRoute(); RP.from = null; place('from'); RP.routeMode = false; syncPanel();
+    RP.active = 'to';
+    setTimeout(() => $('rp-to').focus(), 50);
+  }
   sugClear();
 }
 $('sb').onclick = () => startRoute(false);   // bấm thanh tìm kiếm phía trên = mở chỉ đường
@@ -710,9 +722,10 @@ function openUB(f) {
 
 /* ===== Mở bảng chỉ đường (từ menu hoặc từ popup) ===== */
 const pointLabel = (p, w) => 'Điểm chọn' + (w ? ' · ' + w._ten + ', ' + w._tinh : ' trên bản đồ');
-function toRoute(c, label) {   // mở bảng chỉ đường với điểm đến = c
+function toRoute(c, label, near) {   // mở bảng chỉ đường với điểm đến = c (near = true: sẽ chuyển sang chế độ tìm đơn vị gần nhất)
   if (RP.hidden) setHidden(false);
   if (mode !== 'route') { openRoute(); RP.from = null; place('from'); }
+  if (!near) { if (RP.nearMode) setNearMode(false, true); RP.routeMode = true; syncPanel(); }   // chỉ đường thường: hiện thêm ô xuất phát
   setPoint('to', c, label);
   if (!RP.from) RP.active = 'from';
 }
@@ -769,8 +782,13 @@ function place(k) {
 }
 function clearResults() { RP.routes = []; RP.near = null; map.getSource('routes') && map.getSource('routes').setData(EMPTY); sheetShow(false); }
 function hint() { sugClear(); }
+function syncPanel() {   // đồng bộ giao diện menu theo trạng thái: mặc định / chỉ đường / tìm đơn vị gần nhất
+  $('rp').classList.toggle('nearmode', !!RP.nearMode);
+  $('rp').classList.toggle('routemode', !!RP.routeMode && !RP.nearMode);
+  $('rp-ok').textContent = RP.nearMode ? '★ Tìm đơn vị gần nhất' : 'Chỉ đường';   // ở chế độ gần nhất, nút này thay cho nút OK cũ
+}
 function setNearMode(on, silent) {   // chế độ "Tìm đơn vị gần nhất": ẩn ô điểm xuất phát, chọn xong điểm đến là tự so sánh
-  RP.nearMode = on; $('rp').classList.toggle('nearmode', on);
+  RP.nearMode = on; if (on) RP.routeMode = false; syncPanel();
   if (on) {
     RP.from = null; place('from'); RP.near = null; RP.active = 'to';
     if (!silent) { if (RP.to) nearest(); else { clearResults(); sugClear(); $('rp-to').focus(); } }
@@ -779,24 +797,30 @@ function setNearMode(on, silent) {   // chế độ "Tìm đơn vị gần nhấ
 function setPoint(k, c, label) {
   RP[k] = { c, label }; place(k); clearResults();
   if (RP.nearMode) { RP.active = 'to'; if (k === 'to') nearest(); return; }
+  if (!RP.routeMode) { RP.active = 'to'; hint(); return; }   // chưa mở ô xuất phát: bản đồ chỉ chọn điểm đến
   if (k === 'from' && !RP.to) RP.active = 'to'; else if (k === 'to' && !RP.from) RP.active = 'from';
   hint();
 }
 function openRoute() { mode = 'route'; if (RP.hidden) setHidden(false); $('rp').hidden = false; }
 function closeRoute() {
-  setNearMode(false, true);
+  setNearMode(false, true); RP.routeMode = false; syncPanel();
   RP.hidden = false; $('sb').classList.remove('compact');
   $('rp').hidden = true; mode = 'idle'; RP.from = RP.to = null; RP.active = 'from'; place('from'); place('to'); clearResults(); sugClear();
 }
 $('rp-close').onclick = closeRoute;
 $('rp-ok').onclick = () => {
   if (RP.nearMode) { if (!RP.to) { sugText('Chưa chọn điểm đến.'); return; } nearest(); return; }
+  if (!RP.routeMode) {   // bấm "Chỉ đường" lần đầu: hiện thêm ô điểm xuất phát
+    RP.routeMode = true; syncPanel(); clearResults(); sugClear();
+    if (!RP.from) { RP.active = 'from'; $('rp-from').focus(); } else RP.active = RP.to ? 'from' : 'to';
+    return;
+  }
   if (!RP.from || !RP.to) { sugText(RP.from ? 'Chưa chọn điểm đến.' : 'Chưa chọn điểm xuất phát.'); return; }
   getRoute();
 };
 $('rp-swap').onclick = () => { const a = RP.from; RP.from = RP.to; RP.to = a; place('from'); place('to'); clearResults(); hint(); };
 $('rp-prof').onchange = () => { if (RP.routes.length) { if (RP.near) nearest(); else getRoute(); } };
-$('rp-near').onclick = () => setNearMode(!RP.nearMode);
+$('rp-near').onclick = () => setNearMode(true);
 $('rp-me').onclick = () => {
   const use = c => setPoint('from', c, 'Vị trí của tôi');
   if (myPos) { use(myPos); return; }
@@ -918,8 +942,22 @@ async function suggest(k, q, explicit) {
   if (!all.length) { sugText(raw ? 'Kết quả nằm ngoài 3 tỉnh.' : 'Không tìm thấy “' + q + '”.'); return; }
   showList(k, all, false);
 }
+function clearField(k) {   // nút ✕ cuối ô: xóa toàn bộ chữ, bỏ điểm đã chọn và ghim trên bản đồ
+  const el = $('rp-' + k); clearTimeout(el._t); RP.seq++;
+  el.value = ''; RP[k] = null;
+  if (RP.mk[k]) { RP.mk[k].remove(); delete RP.mk[k]; }
+  clearResults(); hint(); el.focus();
+}
+const caretEnd = el => { const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } el.scrollLeft = el.scrollWidth; };   // đưa con trỏ về cuối dòng
 ['from', 'to'].forEach(k => {
   const el = $('rp-' + k);
+  const x = $('rp-x-' + k);
+  x.addEventListener('mousedown', ev => ev.preventDefault());   // giữ nguyên focus + bàn phím khi bấm ✕
+  x.onclick = () => clearField(k);
+  let wasFocused = false;   // chạm vào ô để sửa → con trỏ tự nhảy về cuối dòng
+  el.addEventListener('pointerdown', () => { wasFocused = document.activeElement === el; });
+  el.addEventListener('click', () => { if (!wasFocused) setTimeout(() => caretEnd(el), 0); });
+  el.addEventListener('focus', () => setTimeout(() => caretEnd(el), 60));
   el.onfocus = () => { RP.active = k; };
   el.oninput = () => {
     const q = el.value.trim();

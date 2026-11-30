@@ -196,7 +196,7 @@ window.HQS = [
   //93
   { name: 'UBVHO', tinh: 'Đắk Lắk', ten: 'Ủy Ban Nhân Dân Xã Vân Hòa', lat: 13.195299, lng: 109.108669, kieu: 'rieng' },
   //94
-  { name: 'UBTSO', tinh: 'Đắk Lắk', ten: 'Ủy Ban Nhân Dân Xã Tây Sơn', lat: 13.909652, lng: 108.918721, kieu: 'rieng' },
+  { name: 'UBTSO', tinh: 'Đắk Lắk', ten: 'Ủy Ban Nhân Dân Xã Tây Sơn', lat: 13.200071, lng: 108.965360, kieu: 'rieng' }, 
   //95
   { name: 'UBSTR', tinh: 'Đắk Lắk', ten: 'Ủy Ban Nhân Dân Xã Suối Trai', lat: 13.094616, lng: 108.889908, kieu: 'rieng' },
   //96

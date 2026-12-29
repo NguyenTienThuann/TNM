@@ -20,7 +20,10 @@
     sigS: 20,                              // giây chờ trung bình ở mỗi đèn giao thông
     juncS: { car: 5, moto: 3 },            // giây cộng thêm khi đi qua ngã ba/ngã tư
     fixedS: { car: 90, moto: 45 },         // giây cố định đầu/cuối hành trình
-    alt: { count: 2, penalty: 1.7, maxShare: 0.7, maxDetour: 1.4, attempts: 4 },
+    // TUYẾN CHÍNH = ĐƯỜNG NGẮN NHẤT. Chi phí = chiều dài × hệ số loại đường (gần 1, chỉ để tránh đường đất/ngõ nhỏ) + timeK × thời gian ước tính (chỉ để phân thắng bại khi hai đường gần bằng nhau).
+    // Mọi hệ số đều ≥ 1 nên khoảng cách chim bay luôn là cận dưới hợp lệ cho A*.
+    distW: [1, 1, 1, 1, 1.02, 1.08, 1.2, 1.6, 2], unpavedW: 1.5, timeK: 0.3,
+    alt: { count: 1, penalty: 1.7, maxShare: 0.7, maxDetour: 1.25, attempts: 4 },   // tuyến thay thế: tối đa dài hơn tuyến ngắn nhất 25%
     snapMaxM: 3000                         // điểm chọn cách đường xa hơn mức này thì báo ngoài vùng
   };
   const T = { 0: 'u8' };
@@ -75,7 +78,7 @@
   /* ---------- Chi phí từng đoạn theo phương tiện ---------- */
   function prepare(g, veh) {
     if (g._p[veh]) return g._p[veh];
-    const S = g.S, cost = new Float32Array(S), allow = new Uint8Array(S), sp = CFG.speed[veh], ct = CFG.curve[veh];
+    const S = g.S, cost = new Float32Array(S), dcost = new Float32Array(S), allow = new Uint8Array(S), sp = CFG.speed[veh], ct = CFG.curve[veh];
     let vmax = 1;
     for (let s = 0; s < S; s++) {
       const f = g.segFlags[s], al = veh === 'car' ? (f & 3) : ((f >> 2) & 3);
@@ -88,10 +91,12 @@
       v = Math.max(v, CFG.minSpeed);
       if (v > vmax) vmax = v;
       allow[s] = al; cost[s] = g.segLen[s] / (v / 3.6) + g.segSig[s] * CFG.sigS;
+      dcost[s] = g.segLen[s] * (CFG.distW[g.segCls[s]] || 1) * ((f & 16) ? CFG.unpavedW : 1) + CFG.timeK * cost[s];   // chi phí "ngắn nhất" (đơn vị ~ mét)
     }
     const pen = new Float32Array(g.V);
     for (let v = 0; v < g.V; v++) pen[v] = (g.vSig[v] ? CFG.sigS : 0) + (g.adjOff[v + 1] - g.adjOff[v] >= 3 ? CFG.juncS[veh] : 0);
-    return (g._p[veh] = { cost, allow, pen, c: 3.6 / vmax * 0.97 });
+    // PD: tham số cho search() khi tìm theo chiều dài (không phạt nút giao, heuristic = khoảng cách chim bay)
+    return (g._p[veh] = { cost, dcost, allow, pen, c: 3.6 / vmax * 0.97, PD: { c: 0.97, pen: new Float32Array(g.V), allow } });
   }
 
   /* ---------- Dò điểm gần nhất trên đường ---------- */
@@ -283,31 +288,31 @@
     const s = snap(g, from[0], from[1], veh), t = snap(g, to[0], to[1], veh);
     if (!s) return { error: 'Điểm đi nằm ngoài vùng dữ liệu đường (hoặc cách đường quá xa).' };
     if (!t) return { error: 'Điểm đến nằm ngoài vùng dữ liệu đường (hoặc cách đường quá xa).' };
-    const t0 = Date.now(), first = search(g, P, P.cost, s, t);
+    const PD = P.PD, t0 = Date.now(), first = search(g, PD, P.dcost, s, t);   // tìm theo CHIỀU DÀI → tuyến chính là đường ngắn nhất
     if (!first) return { error: 'Không tìm thấy đường đi giữa hai điểm này (có thể do đường một chiều hoặc dữ liệu thiếu).' };
-    const best = Object.assign(first, { tc: evalPath(g, P, P.cost, first, s, t) });
+    const best = Object.assign(first, { dc: evalPath(g, PD, P.dcost, first, s, t), tc: evalPath(g, P, P.cost, first, s, t) });   // dc: chi phí chiều dài, tc: thời gian ước tính
     const mk = p => assemble(g, p, s, t, veh, p.tc);
     const routes = [mk(best)], segSets = [new Set(routes[0].segs)];
     let expanded = first.expanded;
     const want = opt.alt == null ? CFG.alt.count : opt.alt;
     if (want > 0) {
-      const mod = Float32Array.from(P.cost);
+      const mod = Float32Array.from(P.dcost), alts = [];
       let used = best.trav.map(c => c >> 1);
-      for (let at = 0; at < CFG.alt.attempts && routes.length < 1 + want; at++) {
+      for (let at = 0; at < CFG.alt.attempts && alts.length < want; at++) {
         used.forEach(sg => { mod[sg] *= CFG.alt.penalty; });
-        const cand = search(g, P, mod, s, t); if (!cand) break;
+        const cand = search(g, PD, mod, s, t); if (!cand) break;
         expanded += cand.expanded;
-        cand.tc = evalPath(g, P, P.cost, cand, s, t);
+        cand.dc = evalPath(g, PD, P.dcost, cand, s, t); cand.tc = evalPath(g, P, P.cost, cand, s, t);
         used = cand.trav.map(c => c >> 1);
-        if (cand.tc > best.tc * CFG.alt.maxDetour) continue;
+        if (cand.dc > best.dc * CFG.alt.maxDetour) continue;   // đi vòng quá 25% so với đường ngắn nhất: bỏ
         const r = mk(cand), set = new Set(r.segs);
         const share = rr => { let sh = 0, tot = 0; for (const sg of set) { const L = g.segLen[sg]; tot += L; if (rr.has(sg)) sh += L; } return tot ? sh / tot : 1; };
         if (segSets.some(rr => share(rr) > CFG.alt.maxShare)) continue;
-        routes.push(r); segSets.push(set);
+        alts.push(r); segSets.push(set); r.dc = cand.dc;
       }
+      alts.sort((a, b) => a.dc - b.dc).forEach(r => routes.push(r));   // tuyến chính luôn đứng đầu, tuyến thay thế xếp theo độ dài
     }
-    routes.forEach(r => { delete r.segs; });
-    routes.sort((a, b) => a.dur - b.dur);
+    routes.forEach(r => { delete r.segs; delete r.dc; });
     return { routes, ms: Date.now() - t0, expanded };
   }
 

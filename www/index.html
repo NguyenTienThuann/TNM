@@ -175,7 +175,7 @@ body:has(#rp:not([hidden])) #sb{display:none}
 <body>
 <div id="map"></div>
 <div id="loading"><img src="logo.png" alt=""><b>Bản đồ E07</b><div class="spin"></div><span id="load-sub">Đang tải bản đồ…</span></div>
-<button id="sb" aria-label="Nhập điểm đến"><img src="logo.png" alt=""><span>Nhập điểm đến</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></button>
+<button id="sb" aria-label="Tìm kiếm"><img src="logo.png" alt=""><span>Tìm kiếm</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></button>
 <div class="rp" id="rp" hidden>
   <div class="rp-row" id="rp-row-from"><div class="rp-fld"><input id="rp-from" placeholder="Điểm xuất phát" autocomplete="off" enterkeyhint="search"><button type="button" class="rp-x" id="rp-x-from" aria-label="Xóa điểm xuất phát">✕</button></div><button id="rp-me" aria-label="Dùng vị trí của tôi">Vị trí tôi</button></div>
   <div class="rp-row"><div class="rp-fld"><input id="rp-to" placeholder="Điểm đến" autocomplete="off" enterkeyhint="search"><button type="button" class="rp-x" id="rp-x-to" aria-label="Xóa điểm đến">✕</button></div><button id="rp-swap" aria-label="Đổi chiều đi và đến">⇅</button></div>
@@ -211,17 +211,18 @@ const CONFIG = Object.assign({
   SEARCH_BBOX: [106.3, 10.3, 109.7, 14.0],   // khung tìm địa điểm: tây, nam, đông, bắc
   LOGO: 'logo.png',
   // TÌM ĐƯỜNG: chỉ dùng Goong (Directions). Goong tự trả tuyến thay thế khi có; nút "Tìm thêm tuyến khác" ép thêm tuyến đi qua điểm lệch hai bên đường chính.
-  MAX_ROUTES: 5,                  // số tuyến tối đa hiển thị
+  MAX_ROUTES: 3,                  // số tuyến tối đa hiển thị (tuyến đầu = ngắn nhất)
   ROUTE_TIMEOUT_MS: 12000,
   EXTRA_AUTO: false,              // true: tự tìm thêm tuyến ngay khi Goong trả ít hơn 3 tuyến (tốn thêm lượt gọi Goong); false: chỉ khi bấm nút
   EXTRA_FRACS: [0.5],             // vị trí điểm "ép đi qua" dọc tuyến chính (0.5 = giữa đường); mỗi vị trí cho 2 tuyến thử (trái/phải) = 4 lượt gọi Goong
   EXTRA_OFFSET_RATIO: 0.2, EXTRA_MIN_OFFSET_M: 1500, EXTRA_MAX_OFFSET_M: 20000,   // điểm ép lệch = 20% khoảng cách chim bay, trong khoảng 1,5–20 km
-  EXTRA_MAX_DETOUR: 1.35,         // bỏ tuyến thêm nếu chậm hơn tuyến nhanh nhất quá 35%
+  EXTRA_MAX_DETOUR: 1.25,         // bỏ tuyến thêm nếu dài hơn tuyến ngắn nhất quá 25%
   // TÌM ĐƯỜNG NGOẠI TUYẾN: tính ngay trên máy từ dữ liệu đường OpenStreetMap của 3 tỉnh (tạo data/roads.bin theo HUONG-DAN-DO-THI.md)
   OFFLINE_ENABLED: true,
   OFFLINE_MODE: 'fallback',       // 'fallback': dùng Goong khi có mạng và có key, mất mạng hoặc Goong lỗi thì dùng ngoại tuyến | 'both': hiện cả hai | 'only': chỉ ngoại tuyến
   OFFLINE_GRAPH_URLS: ['data/roads.bin.gz?v=1', 'data/roads.bin?v=1'],   // dựng lại dữ liệu thì đổi số v để máy người dùng tải bản mới
-  OFFLINE_ALT: 2,                 // số tuyến thay thế tìm thêm khi dùng ngoại tuyến
+  OFFLINE_ALT: 1,                 // số tuyến thay thế tìm thêm khi dùng ngoại tuyến (ít mà chính xác)
+  OFFLINE_SHORTER_MIN: 0.97,      // khi trực tuyến: chỉ thêm tuyến ngoại tuyến nếu ngắn hơn tuyến Goong ngắn nhất ít nhất 3%
   OFFLINE_LEARN: true,            // khi có mạng: so thời gian ngoại tuyến với Goong rồi tự chỉnh hệ số thời gian cho khớp (lưu trên máy)
   NEAREST_UNITS: ['D1', 'D2', 'D3'],           // các đơn vị được so sánh khi bấm "Đơn vị gần nhất" (khớp với name trong tru-so.js)
   // DANH SÁCH LỚP trong nút "Lớp". Muốn thêm lớp mới: thêm 1 dòng, rồi đặt kieu tương ứng cho các điểm trong tru-so.js
@@ -488,11 +489,23 @@ function fitHome() {
   map.setMaxBounds([[HOME[0][0] - 3, HOME[0][1] - 3], [HOME[1][0] + 3, HOME[1][1] + 3]]);
   if (cam) { map.setMinZoom(cam.zoom - 0.02); map.jumpTo({ center: cam.center, zoom: cam.zoom }); }
 }
-map.on('moveend', () => {   // không cho kéo tâm bản đồ ra xa khỏi 3 tỉnh
-  if (!HOME) return; const c = map.getCenter(), m = 0.15;
-  const lng = Math.min(Math.max(c.lng, HOME[0][0] - m), HOME[1][0] + m), lat = Math.min(Math.max(c.lat, HOME[0][1] - m), HOME[1][1] + m);
-  if (lng !== c.lng || lat !== c.lat) map.easeTo({ center: [lng, lat], duration: 250 });
-});
+let clamping = false;
+function clampView(instant) {   // giữ tâm bản đồ trong khung 3 tỉnh; phóng ra hết cỡ thì khóa đúng như lúc mở (không kéo lung tung)
+  if (!HOME || clamping) return;
+  const c = map.getCenter(), m = 0.05, z = map.getZoom(), minZ = map.getMinZoom();
+  let lng, lat;
+  if (z - minZ < 0.25) {   // đang phóng ra gần hết cỡ: khóa tâm về giữa khung "nhà"
+    const cam = map.cameraForBounds(HOME, { padding: HOME_PAD() }); if (!cam) return;
+    const k = (z - minZ) / 0.25;   // càng gần mức nhỏ nhất càng bị giữ chặt (mượt, không giật)
+    lng = cam.center.lng + (c.lng - cam.center.lng) * k; lat = cam.center.lat + (c.lat - cam.center.lat) * k;
+  } else { lng = c.lng; lat = c.lat; }
+  lng = Math.min(Math.max(lng, HOME[0][0] - m), HOME[1][0] + m); lat = Math.min(Math.max(lat, HOME[0][1] - m), HOME[1][1] + m);
+  if (Math.abs(lng - c.lng) < 1e-7 && Math.abs(lat - c.lat) < 1e-7) return;
+  clamping = true;
+  try { instant ? map.jumpTo({ center: [lng, lat] }) : map.easeTo({ center: [lng, lat], duration: 250 }); } finally { clamping = false; }
+}
+map.on('move', e => { if (e && e.originalEvent) clampView(true); });   // chỉ khi người dùng đang kéo/phóng bằng tay (không đụng tới hiệu ứng bay của tìm đường)
+map.on('moveend', () => clampView(false));
 map.on('resize', () => { if (!HOME) return; const cam = map.cameraForBounds(HOME, { padding: HOME_PAD() }); if (cam) map.setMinZoom(cam.zoom - 0.02); });
 
 /* ===== Màn hình chờ: chỉ gỡ khi bản đồ 3 tỉnh đã dựng xong ===== */
@@ -1013,10 +1026,10 @@ function nearFrac(A, B, tol) {   // tỉ lệ điểm lấy mẫu của A nằm 
 function sameRoute(a, b, tol = 80, frac = 0.85) {   // trùng nhau nếu phần lớn đường này nằm sát đường kia, và ngược lại
   return a.length > 1 && b.length > 1 && nearFrac(a, b, tol) >= frac && nearFrac(b, a, tol) >= frac;
 }
-function mergeRoutes(lists, max = 5) {   // lists: mảng các mảng tuyến, nguồn ưu tiên đứng trước; trả về danh sách đã bỏ trùng, xếp theo thời gian
+function mergeRoutes(lists, max = 5) {   // lists: mảng các mảng tuyến, nguồn ưu tiên đứng trước; trả về danh sách đã bỏ trùng, xếp theo CHIỀU DÀI (đầu = ngắn nhất)
   const out = [];
   lists.forEach(l => l.forEach(r => { if (!out.some(o => sameRoute(o.coords, r.coords))) out.push(r); }));
-  return out.sort((a, b) => a.dur - b.dur).slice(0, max);
+  return out.sort((a, b) => a.dist - b.dist).slice(0, max);
 }
 /*MERGE-END*/
 // ---- Tuyến bổ sung kiểu Google Maps: ép đi qua một điểm lệch hai bên tuyến chính, mỗi nửa do Goong tính ----
@@ -1036,7 +1049,7 @@ function viaCandidates(coords, o, d) {
   });
   return out;
 }
-const fastest = l => l.slice().sort((x, y) => x.dur - y.dur)[0];
+const shortest = l => l.slice().sort((x, y) => x.dist - y.dist)[0];
 function joinRoutes(a, b) {
   const steps = a.steps.map(s => Object.assign({}, s, { end: false })).concat(b.steps);
   const x = mkRoute(a.coords.concat(b.coords), a.dist + b.dist, a.dur + b.dur, steps); x.src = 'Goong';
@@ -1051,11 +1064,11 @@ async function moreRoutes() {
   const cands = viaCandidates(r0.coords, o, d);
   const res = await Promise.allSettled(cands.map(async v => {
     const [a, b] = await withTimeout(Promise.all([goongRoutes(veh, o, v), goongRoutes(veh, v, d)]), CONFIG.ROUTE_TIMEOUT_MS);
-    return joinRoutes(fastest(a), fastest(b));
+    return joinRoutes(shortest(a), shortest(b));
   }));
   if (my !== RP.rseq) return;
   const extra = res.filter(r => r.status === 'fulfilled').map(r => r.value)
-    .filter(x => !x.backtrack && x.dur <= r0.dur * CONFIG.EXTRA_MAX_DETOUR && x.dist <= r0.dist * (CONFIG.EXTRA_MAX_DETOUR + 0.1));
+    .filter(x => !x.backtrack && x.dist <= r0.dist * CONFIG.EXTRA_MAX_DETOUR);
   const merged = mergeRoutes([base, extra], CONFIG.MAX_ROUTES);
   const added = merged.length - base.length;
   RP.routes = merged; RP.sel = Math.max(0, merged.indexOf(cur)); RP.steps = false;
@@ -1087,8 +1100,9 @@ async function offRoutes(o, d, alt) {
   if (m.res.error) throw new Error(m.res.error);
   return m.res.routes.map(r => { const x = mkRoute(r.coords, r.dist, Math.round(r.dur * k), r.steps); x.src = 'Ngoại tuyến'; x.rawDur = r.dur; return x; });
 }
-function offLearn(goong, off) {   // nếu tuyến nhanh nhất của Goong trùng một tuyến ngoại tuyến thì ghi lại tỉ lệ giờ giữa hai bên
-  const g0 = goong[0], o0 = off.find(r => r.rawDur && sameRoute(g0.coords, r.coords)); if (!g0 || !o0) return;
+function offLearn(goong, off) {   // nếu một tuyến Goong trùng một tuyến ngoại tuyến thì ghi lại tỉ lệ giờ giữa hai bên
+  const o0 = off.find(r => r.rawDur && goong.some(x => sameRoute(x.coords, r.coords))); if (!o0) return;
+  const g0 = goong.find(x => sameRoute(x.coords, o0.coords));
   const k = g0.dur / o0.rawDur; if (!(k > 0.3 && k < 3)) return;
   const L = OFF.learn[vehKey()]; L.push(k); if (L.length > 30) L.shift();
   try { localStorage.setItem('off-learn', JSON.stringify(OFF.learn)); } catch (e) { /* bỏ qua */ }
@@ -1100,11 +1114,15 @@ async function routesFor(o, d, wantAlt, learn) {
   let g = null, f = null, ge = null, fe = null; const jobs = [];
   if (goongOk) jobs.push(withTimeout(goongRoutes(goongVeh(), o, d), CONFIG.ROUTE_TIMEOUT_MS).then(r => { g = r; }, e => { ge = e; }));
   const learning = goongOk && mode === 'fallback' && learn && CONFIG.OFFLINE_LEARN;
-  if (offOk && (mode !== 'fallback' || !goongOk || learning)) jobs.push(offRoutes(o, d, goongOk && mode === 'fallback' ? 0 : altN).then(r => { f = r; }, e => { fe = e; }));
+  // Có thể tính ngoại tuyến song song: để so với Goong (tìm đường ngắn hơn) và để học hệ số thời gian
+  if (offOk) jobs.push(offRoutes(o, d, goongOk && mode === 'fallback' ? 0 : altN).then(r => { f = r; }, e => { fe = e; }));
   await Promise.all(jobs);
   if (g && g.length) {
     if (learning && f && f.length) offLearn(g, f);
-    return { lists: mode === 'both' && f ? [g, f] : [g], offline: false };
+    if (mode === 'both' && f) return { lists: [g, f], offline: false };
+    // Goong không cam kết trả đường ngắn nhất: nếu dữ liệu trên máy tìm được tuyến ngắn hơn rõ rệt (≥ 3%) thì thêm vào để người dùng chọn
+    const gMin = Math.min(...g.map(r => r.dist)), shorter = (f || []).filter(r => r.dist < gMin * CONFIG.OFFLINE_SHORTER_MIN);
+    return { lists: shorter.length ? [g, shorter] : [g], offline: false };
   }
   if (offOk && altN && goongOk && !fe) { try { f = await offRoutes(o, d, altN); } catch (e) { fe = e; } }   // Goong lỗi: tính lại ngoại tuyến kèm tuyến thay thế
   if (f && f.length) return { lists: [f], offline: true };
@@ -1171,8 +1189,9 @@ function showRoutes(fit) {
       sm.textContent = (RP.near[i].h.ten || RP.near[i].h.tinh) + (diff > 0 ? ' · chậm hơn ' + diff + ' phút' : '');
     } else {
       b.textContent = '~' + fmtT(r.dur);
-      if (i === 0) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Nhanh nhất'; b.appendChild(t); }
-      sm.textContent = (r.via || 'Tuyến ' + (i + 1)) + (QUIET ? '' : ' · ' + (r.src || '')) + (diff > 0 ? ' · chậm hơn ' + diff + ' phút' : '');
+      if (i === 0) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Ngắn nhất'; b.appendChild(t); }
+      const dKm = i > 0 ? (r.dist - R[0].dist) / 1000 : 0;   // tuyến đầu = ngắn nhất; các tuyến sau ghi rõ dài hơn bao nhiêu
+      sm.textContent = (r.via || 'Tuyến ' + (i + 1)) + (QUIET ? '' : ' · ' + (r.src || '')) + (dKm >= 0.5 ? ' · dài hơn ' + Math.round(dKm) + ' km' : '');
     }
     l.appendChild(b); l.appendChild(sm);
     const d = document.createElement('div'); d.className = 'd'; d.textContent = fmtD(r.dist);
@@ -1180,7 +1199,7 @@ function showRoutes(fit) {
     c.onclick = () => { RP.sel = i; showRoutes(false); };
     sh.appendChild(c);
   });
-  if (R.length === 1 && !RP.near) { const m = document.createElement('div'); m.className = 'msg'; m.textContent = 'Các nguồn chỉ trả về một tuyến cho hành trình này.'; sh.appendChild(m); }
+  if (R.length === 1 && !RP.near) { const m = document.createElement('div'); m.className = 'msg'; m.textContent = 'Chỉ có một tuyến hợp lý cho hành trình này.'; sh.appendChild(m); }
   if (!RP.near && !RP.moreDone && R.some(r => r.src === 'Goong')) { const mb = document.createElement('button'); mb.textContent = 'Tìm thêm tuyến khác'; mb.onclick = () => moreRoutes(); sh.appendChild(mb); }
   const gb = document.createElement('button'); gb.className = 'lnk'; gb.textContent = QUIET ? 'Mở trong Google Maps' : 'Mở trong Google Maps (giờ có tính kẹt xe, dẫn đường bằng giọng nói)';
   gb.onclick = () => window.open(gmapsUrl(), '_blank', 'noopener'); sh.appendChild(gb);
